@@ -1,4 +1,6 @@
 ﻿@using Quingo.Shared.Constants
+@using MudBlazor
+
 <MudGrid>
     <MudItem xs="12">
         @if (IsEdit)
@@ -6,8 +8,22 @@
             <MudCard>
                 <MudCardContent>
                     <MudForm @ref="@_form">
-                        <MudNumericField @bind-Value="_model.CardSize" @bind-Value:after="OnCardSizeUpdated"
-                                         Label="Card Size" Min="3" Max="5" Required />
+                        <!-- Card Size -->
+                        <MudText Class="mud-input-label">Card Size*</MudText>
+                        <MudStack Row Spacing="1">
+                            @foreach (var size in new[] { 3, 4, 5 })
+                            {
+                                var s = size;
+                                <!-- важный захват -->
+                                <MudButton Variant="@(GetCardSizeVariant(s))"
+                                           Color="Color.Primary"
+                                           OnClick="@(() => SetCardSize(s))">
+                                    @($"{s}x{s}")
+                                </MudButton>
+                            }
+                        </MudStack>
+
+                        <!-- Number of Players -->
                         @if (SelectedTournamentMode == TournamentMode.Classic)
                         {
                             <MudSelect T="int" Label="Number of Players"
@@ -25,37 +41,73 @@
                             <MudNumericField @bind-Value="_model.MaxPlayers" Label="Number of Players"
                                              HelperText="Max number of players, 0 for unlimited" Min="0" />
                         }
-                        <MudStack Row>
-                            <MudNumericField T="int?" Label="Min Difficulty" @bind-Value="_model.MinDifficulty" Min="1" Max="@(_model.MaxDifficulty ?? 5)" />
-                            <MudNumericField T="int?" Label="Max Difficulty" @bind-Value="_model.MaxDifficulty" Min="@(_model.MinDifficulty ?? 1)" Max="5" />
+
+                        <!-- Min Difficulty -->
+                        <MudStack>
+                            <MudText Class="mud-input-label">Min Difficulty*</MudText>
+                            <MudStack Row Spacing="1">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    var v = i;
+                                    <!-- захват текущего значения -->
+                                    <MudButton Variant="@GetVariantForMin(v)"
+                                               Color="Color.Primary"
+                                               OnClick="@(() => SetMinDifficulty(v))">
+                                        @v
+                                    </MudButton>
+                                }
+                            </MudStack>
                         </MudStack>
+
+                        <!-- Max Difficulty -->
+                        <MudStack>
+                            <MudText Class="mud-input-label">Max Difficulty*</MudText>
+                            <MudStack Row Spacing="1">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    var v = i;
+                                    <!-- захват текущего значения -->
+                                    <MudButton Variant="@GetVariantForMax(v)"
+                                               Color="Color.Primary"
+                                               OnClick="@(() => SetMaxDifficulty(v))">
+                                        @v
+                                    </MudButton>
+                                }
+                            </MudStack>
+                        </MudStack>
+
+                        <!-- Game Timer -->
                         <MudNumericField @bind-Value="_model.GameTimer" Label="Game Timer"
-                                         HelperText="Game timer in seconds, 0 for no timer" Min="0" Max="60 * 10" />
+                                         HelperText="Game timer in seconds, 0 for no timer" Min="60" Max="60 * 10" />
+
+                        <!-- Same Cards -->
                         <MudCheckBox @bind-Value="_model.SamePlayerCards" Label="Players have same Cards" />
+
+                        <!-- Scoring Rules -->
                         <MudSelect T="PackPresetScoringRules" MultiSelection Label="Scoring Rules"
                                    @bind-SelectedValues="@_model.ScoringRules" ToStringFunc="x => x.GetName()">
                             @foreach (var rule in (PackPresetScoringRules[])
-                                                    [
-                                                    PackPresetScoringRules.CellScore,
-                                                PackPresetScoringRules.PatternBonus,
-                                                PackPresetScoringRules.TimeBonus,
-                                                PackPresetScoringRules.CustomCellScore,
-                                                PackPresetScoringRules.ErrorPenalty,
-                                                PackPresetScoringRules.DrawPenalty,
-                                                ])
+                           [
+                           PackPresetScoringRules.CellScore,
+                        PackPresetScoringRules.PatternBonus,
+                        PackPresetScoringRules.TimeBonus,
+                        PackPresetScoringRules.CustomCellScore,
+                        PackPresetScoringRules.ErrorPenalty,
+                        PackPresetScoringRules.DrawPenalty,
+                        ])
                             {
                                 <MudSelectItem T="PackPresetScoringRules" Value="rule">@rule.GetName()</MudSelectItem>
                             }
                         </MudSelect>
                     </MudForm>
                 </MudCardContent>
+
                 <MudCardActions>
                     <div class="ml-auto">
                         <MudButton Color="Color.Primary" OnClick="Save" StartIcon="@Icons.Material.Filled.Save">
                             Save
                         </MudButton>
-                        <MudButton Color="Color.Secondary" OnClick="CancelEdit"
-                                   StartIcon="@Icons.Material.Filled.Cancel">
+                        <MudButton Color="Color.Secondary" OnClick="CancelEdit" StartIcon="@Icons.Material.Filled.Cancel">
                             Cancel
                         </MudButton>
                     </div>
@@ -65,7 +117,7 @@
         else
         {
             <MudList T="string" ReadOnly>
-                <MudListItem Text="Card Size" SecondaryText="@_model.CardSize.ToString()"/>
+                <MudListItem Text="Card Size" SecondaryText="@GetCardSizeText(_model.CardSize)" />
                 <MudListItem Text="Number of Players" SecondaryText="@_model.MaxPlayers.ToString()" />
                 <MudListItem Text="Min Difficulty" SecondaryText="@((_model.MinDifficulty ?? 1).ToString())" />
                 <MudListItem Text="Max Difficulty" SecondaryText="@((_model.MaxDifficulty ?? 5).ToString())" />
@@ -77,24 +129,16 @@
     </MudItem>
 </MudGrid>
 
-
 @code {
     [Parameter, EditorRequired] public PackPreset Preset { get; set; } = default!;
-
     [Parameter] public bool IsEdit { get; set; }
-
     [Parameter] public Func<PackPresetData, Task>? OnSave { get; set; }
-
     [Parameter] public Action? OnCancelEdit { get; set; }
-
     [Parameter, EditorRequired] public Pack Pack { get; set; } = default!;
-
     [Parameter] public TournamentMode SelectedTournamentMode { get; set; }
 
     private MudForm _form = default!;
-
     private PackPresetDataModel _model = default!;
-
     private readonly int[] _allowedTournamentSizes = [4, 8, 16, 32, 64, 128];
 
     protected override void OnParametersSet()
@@ -116,13 +160,53 @@
         }
 
         _model.Columns.MatchListSize(_model.CardSize, i => new PackPresetColumnModel(i));
-        OnColumnConfigUpdated(_model.Columns.First());
+        var first = _model.Columns.FirstOrDefault();
+        if (first is not null)
+            OnColumnConfigUpdated(first);
     }
 
-    private string GetTagsSelectText(IList<string> selected)
+    private string GetCardSizeText(int size) => size switch
     {
-        return GetTagsSelectText(selected.Select(int.Parse));
+        3 => "3x3",
+        4 => "4x4",
+        5 => "5x5",
+        _ => size.ToString()
+    };
+
+    private void SetCardSize(int size)
+    {
+        if (_model.CardSize == size) return;
+        _model.CardSize = size;
+        OnCardSizeUpdated();
+        StateHasChanged();
     }
+
+    private Variant GetCardSizeVariant(int size) =>
+        _model.CardSize == size ? Variant.Filled : Variant.Outlined;
+
+    private void SetMinDifficulty(int value)
+    {
+        _model.MinDifficulty = value;
+        if (_model.MaxDifficulty < value)
+            _model.MaxDifficulty = value;
+        StateHasChanged();
+    }
+
+    private void SetMaxDifficulty(int value)
+    {
+        _model.MaxDifficulty = value;
+        if (_model.MinDifficulty > value)
+            _model.MinDifficulty = value;
+        StateHasChanged();
+    }
+
+    private Variant GetVariantForMin(int value)
+        => _model.MinDifficulty == value ? Variant.Filled : Variant.Outlined;
+
+    private Variant GetVariantForMax(int value)
+        => _model.MaxDifficulty == value ? Variant.Filled : Variant.Outlined;
+
+    private string GetTagsSelectText(IList<string> selected) => GetTagsSelectText(selected.Select(int.Parse));
 
     private string GetTagsSelectText(IEnumerable<int> selected)
     {
@@ -140,9 +224,9 @@
         if (!_model.SingleColumnConfig || _model.Columns.IndexOf(col) != 0) return;
         foreach (var pCol in _model.Columns.Skip(1))
         {
-            pCol.QuestionTags = [..col.QuestionTags];
-            pCol.AnswerTags = [..col.AnswerTags];
-            pCol.ExcludeTags = [..col.ExcludeTags];
+            pCol.QuestionTags = [.. col.QuestionTags];
+            pCol.AnswerTags = [.. col.AnswerTags];
+            pCol.ExcludeTags = [.. col.ExcludeTags];
         }
 
         StateHasChanged();
@@ -152,9 +236,7 @@
     {
         await _form.Validate();
         if (_form.IsValid && OnSave != null)
-        {
             await OnSave(_model.ToData());
-        }
     }
 
     private void CancelEdit()

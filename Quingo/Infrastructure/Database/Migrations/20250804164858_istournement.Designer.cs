@@ -13,7 +13,7 @@ namespace Quingo.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
     [Migration("20250804164858_istournement")]
-    partial class istournement
+    partial class IsTournement
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
