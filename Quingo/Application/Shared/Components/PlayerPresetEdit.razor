@@ -112,56 +112,79 @@
         else
         {
             <MudList T="string" ReadOnly>
-                <MudListItem Text="Card Size">
-                    <MudStack Row Spacing="1">
-                        @foreach (var size in new[] { 3, 4, 5 })
-                        {
-                            <MudButton Variant="@GetCardSizeVariant(size)"
-                                       Disabled="true"
-                                       Color="Color.Primary"
-                                       Size="Size.Small">
-                                <ChildContent>
+                <MudListItem T="string">
+                    <MudStack>
+                        <MudText Typo="Typo.subtitle2">Card Size</MudText>
+                        <MudStack Row Spacing="1">
+                            @foreach (var s in new[] { 3, 4, 5 })
+                            {
+                                var size = s;
+                                <MudButton Variant="@GetCardSizeVariant(size)"
+                                           Disabled="true"
+                                           Color="Color.Primary"
+                                           Size="Size.Small">
                                     @($"{size}x{size}")
-                                </ChildContent>
-                            </MudButton>
-                        }
+                                </MudButton>
+                            }
+                        </MudStack>
                     </MudStack>
                 </MudListItem>
 
-                <MudListItem Text="Number of Players" SecondaryText="@_model.MaxPlayers.ToString()" />
+                <MudListItem T="string">
+                    <MudText Typo="Typo.subtitle2">Number of Players</MudText>
+                    <MudText>@_model.MaxPlayers</MudText>
+                </MudListItem>
 
-                <MudListItem Text="Min Difficulty">
-                    <MudStack Row Spacing="1">
-                        @for (int i = 1; i <= 5; i++)
-                        {
-                            var difficulty = i;   
-                            <MudButton Variant="@GetVariantForMin(difficulty)"
-                                       Disabled="true"
-                                       Color="Color.Primary"
-                                       Size="Size.Small">
-                                @difficulty
-                            </MudButton>
-                        }
+                <MudListItem T="string">
+                    <MudStack>
+                        <MudText Typo="Typo.subtitle2">Min Difficulty</MudText>
+                        <MudStack Row Spacing="1">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                var difficulty = i;
+                                <MudButton Variant="@GetVariantForMin(difficulty)"
+                                           Disabled="true"
+                                           Color="Color.Primary"
+                                           Size="Size.Small">
+                                    @difficulty
+                                </MudButton>
+                            }
+                        </MudStack>
                     </MudStack>
                 </MudListItem>
 
-                <MudListItem Text="Max Difficulty">
-                    <MudStack Row Spacing="1">
-                        @for (int i = 1; i <= 5; i++)
-                        {
-                            var difficulty = i;   
-                            <MudButton Variant="@GetVariantForMax(difficulty)"
-                                       Disabled="true"
-                                       Color="Color.Primary"
-                                       Size="Size.Small">
-                                @difficulty
-                            </MudButton>
-                        }
+                <MudListItem T="string">
+                    <MudStack>
+                        <MudText Typo="Typo.subtitle2">Max Difficulty</MudText>
+                        <MudStack Row Spacing="1">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                var difficulty = i;
+                                <MudButton Variant="@GetVariantForMax(difficulty)"
+                                           Disabled="true"
+                                           Color="Color.Primary"
+                                           Size="Size.Small">
+                                    @difficulty
+                                </MudButton>
+                            }
+                        </MudStack>
                     </MudStack>
                 </MudListItem>
-                <MudListItem Text="Game Timer" SecondaryText="@(_model.GameTimer > 0 ? $"{_model.GameTimer} sec" : "-")" />
-                <MudListItem Text="Players have same Cards" SecondaryText="@(_model.SamePlayerCards ? "Yes" : "No")" />
-                <MudListItem Text="Scoring Rules" SecondaryText="@GetScoringRuleNames(_model.ScoringRules)" />
+
+                <MudListItem T="string">
+                    <MudText Typo="Typo.subtitle2">Game Timer</MudText>
+                    <MudText>@(_model.GameTimer > 0 ? $"{_model.GameTimer} sec" : "-")</MudText>
+                </MudListItem>
+
+                <MudListItem T="string">
+                    <MudText Typo="Typo.subtitle2">Players have same Cards</MudText>
+                    <MudText>@(_model.SamePlayerCards ? "Yes" : "No")</MudText>
+                </MudListItem>
+
+                <MudListItem T="string">
+                    <MudText Typo="Typo.subtitle2">Scoring Rules</MudText>
+                    <MudText>@GetScoringRuleNames(_model.ScoringRules)</MudText>
+                </MudListItem>
             </MudList>
         }
     </MudItem>
@@ -210,14 +233,6 @@
         if (first is not null)
             OnColumnConfigUpdated(first);
     }
-
-    private string GetCardSizeText(int size) => size switch
-    {
-        3 => "3x3",
-        4 => "4x4",
-        5 => "5x5",
-        _ => size.ToString()
-    };
 
     private void SetCardSize(int size)
     {
